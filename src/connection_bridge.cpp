@@ -79,23 +79,14 @@ bool ConnectionBridge::isConnectMethod(char* buffer, int buffersize) {
 
 std::string ConnectionBridge::parseHost(char* buffer, int buffersize) {
     std::string bufferString(buffer, buffersize);
-    size_t newlinePos = bufferString.find('\n');
-    std::string firstLine = "";
-    if (newlinePos != std::string::npos) {
-        firstLine = bufferString.substr(0, newlinePos);
+    std::istringstream stream(bufferString);
+    std::string method, url, version;
+
+    if (stream >> method >> url >> version) {
+        // url is the host:port for CONNECT method
+        return url;
     }
-    std::string result = "";
-    bool addFlag = false;
-    for (size_t i = 0; i < firstLine.size(); i++) {
-        if(firstLine.at(i) == ' '){
-            addFlag = !addFlag;
-            continue;
-        }
-        if(addFlag) {
-            result += firstLine.at(i);
-        }
-    }
-    return result;
+    return "";
 }
 
 void ConnectionBridge::createTcpConnection(std::string& host) {

@@ -6,6 +6,8 @@
 #include <arpa/inet.h>
 #include <vector>
 #include <mutex>
+#include <memory>
+#include <atomic>
 #include "connection_bridge.hpp"
 
 
@@ -19,9 +21,9 @@ private:
     void checkBridges();
 
     int port;
-    bool running = false;
+    std::atomic<bool> running{false};
     int serverSocket;
-    std::vector<ConnectionBridge*>* activeBridges;
+    std::vector<std::unique_ptr<ConnectionBridge>> activeBridges;
     std::mutex vectorMutex;
     std::mutex runningMutex;
     std::thread checkBridgesThread;
