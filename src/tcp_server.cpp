@@ -3,7 +3,6 @@
 TCPServer::TCPServer(int port) {
     this->running = true;
     this->port = port;
-    this->activeBridges = new std::vector<ConnectionBridge*>();
 }
 
 TCPServer::~TCPServer() {
@@ -12,12 +11,6 @@ TCPServer::~TCPServer() {
         checkBridgesThread.join();
     }
     shutdown(this->serverSocket, SHUT_RDWR);
-    std::unique_lock<std::mutex> lock(this->vectorMutex);
-    for (auto it = this->activeBridges->begin(); it != this->activeBridges->end();) {
-        delete (*it);
-        it = this->activeBridges->erase(it);
-        continue;
-    }
     if (close(serverSocket) == 0) {
         std::cout << "[TCPServer] Socket closed successfully." << std::endl;
     }
@@ -68,9 +61,9 @@ int TCPServer::run() {
         }
         std::cout << "[TCPServer] New client: " << clientSocket << std::endl;
         std::unique_lock<std::mutex> lock(this->vectorMutex);
-        ConnectionBridge* connectionBridge = new ConnectionBridge(clientSocket); 
-        this->activeBridges->push_back(connectionBridge);
+        auto connectionBridge = std::make_unique<ConnectionBridge>(clientSocket);
         connectionBridge->run();
+        this->activeBridges.push_back(std::move(connectionBridge));
     }
 
     std::cout << "[TCPServer] Socket listening stopped." << std::endl;
@@ -82,10 +75,9 @@ void TCPServer::checkBridges() {
     while (this->running == true) {
         std::this_thread::sleep_for(std::chrono::seconds(1));
         std::unique_lock<std::mutex> lock(this->vectorMutex);
-        for (auto it = this->activeBridges->begin(); it != this->activeBridges->end(); ) {
+        for (auto it = this->activeBridges.begin(); it != this->activeBridges.end(); ) {
             if (!(*it)->isRunning()) {
-                delete *it;
-                it = this->activeBridges->erase(it);
+                it = this->activeBridges.erase(it);
                 continue;
             } 
             ++it;
